@@ -1,0 +1,536 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simple Chat</title>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #10141d;
+    color: white;
+    height: 100vh;
+}
+
+/* Screens */
+
+.screen {
+    display: none;
+    height: 100dvh;
+}
+
+.screen.active {
+    display: flex;
+}
+
+/* Welcome */ 
+    
+
+#welcome {
+    align-items: center;
+    justify-content: flex-end;
+    padding: 25px;
+}
+
+#enterBtn {
+    width: 100%;
+    padding: 16px;
+    background: #2979ff;
+    border: none;
+    border-radius: 10px;
+    color: white;
+    font-size: 17px;
+    cursor: pointer;
+}
+
+/* Login screens */
+
+.center-screen {
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.login-box {
+    width: 100%;
+    max-width: 350px;
+    background: #1b2230;
+    padding: 25px;
+    border-radius: 14px;
+}
+
+.login-box h2 {
+    margin-bottom: 20px;
+}
+
+.login-box input {
+    width: 100%;
+    padding: 14px;
+    margin-bottom: 15px;
+    border: 1px solid #394253;
+    border-radius: 8px;
+    background: #10141d;
+    color: white;
+    outline: none;
+}
+
+.login-box button {
+    width: 100%;
+    padding: 14px;
+    background: #2979ff;
+    border: none;
+    color: white;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+#error {
+    color: #ff6464;
+    font-size: 13px;
+    margin-top: 10px;
+}
+
+/* Chat */
+
+#chat {
+    flex-direction: column;
+}
+
+.header {
+    height: 60px;
+    background: #1b2230;
+    display: flex;
+    align-items: center;
+    padding: 0 18px;
+    font-size: 19px;
+    font-weight: bold;
+    border-bottom: 1px solid #30394a;
+}
+
+#messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.message {
+    max-width: 80%;
+    padding: 11px 14px;
+    border-radius: 12px;
+    word-wrap: break-word;
+}
+
+.sent {
+    align-self: flex-end;
+    background: #2979ff;
+    border-bottom-right-radius: 3px;
+}
+
+.received {
+    align-self: flex-start;
+    background: #293344;
+    border-bottom-left-radius: 3px;
+}
+
+.sender {
+    font-size: 12px;
+    color: #b8c9ff;
+    margin-bottom: 5px;
+}
+
+.message-text {
+    font-size: 15px;
+    line-height: 1.4;
+}
+
+.time {
+    font-size: 10px;
+    opacity: 0.7;
+    margin-top: 5px;
+    text-align: right;
+}
+
+/* Input */
+
+.input-area {
+    display: flex;
+    padding: 12px;
+    gap: 10px;
+    background: #1b2230;
+}
+
+#messageInput {
+    flex: 1;
+    min-width: 0;
+    padding: 13px;
+    border: none;
+    border-radius: 8px;
+    background: #10141d;
+    color: white;
+    outline: none;
+}
+
+#sendBtn {
+    padding: 0 20px;
+    border: none;
+    border-radius: 8px;
+    background: #2979ff;
+    color: white;
+    cursor: pointer;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- Welcome Screen -->
+
+<div id="welcome" class="screen active">
+    <button id="enterBtn">Solution</button>
+</div>
+
+<!-- Code Screen -->
+
+<div id="codeScreen" class="screen center-screen">
+    <div class="login-box">
+        <h2>Imad Solution Code</h2>
+        <input id="codeInput" type="password"
+               placeholder="Enter code">
+        <button id="codeBtn">Continue</button>
+        <p id="error"></p>
+    </div>
+</div>
+
+<!-- Username Screen -->
+
+<div id="usernameScreen" class="screen center-screen">
+    <div class="login-box">
+        <h2>Enter Username</h2>
+        <input id="usernameInput" type="text"
+               placeholder="Your username"
+               maxlength="25">
+        <button id="usernameBtn">Continue</button>
+        <p id="userError"></p>
+    </div>
+</div>
+
+<!-- Chat Screen -->
+
+<div id="chat" class="screen">
+
+    <div class="header">
+        Solution Chat
+    </div>
+
+    <div id="messages"></div>
+
+    <div class="input-area">
+        <input id="messageInput"
+               type="text"
+               placeholder="Type a message..."
+               maxlength="1000">
+
+        <button id="sendBtn">Send</button>
+    </div>
+
+</div>
+
+<script>
+
+// =================================
+// FIREBASE CONFIGURATION
+// =================================
+
+const firebaseConfig = {
+    apiKey: "AIzaSyBZ4XhJ6oq4K3zzlwPu5bFelUhmLl9hTDM",
+    authDomain: "code-jr-84413.firebaseapp.com",
+    databaseURL: "https://code-jr-84413-default-rtdb.firebaseio.com",
+    projectId: "code-jr-84413",
+    storageBucket: "code-jr-84413.firebasestorage.app",
+    messagingSenderId: "841254262565",
+    appId: "1:841254262565:web:786e33e28aad608f24accc"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const database = firebase.database();
+const chatRef = database.ref("messages");
+
+// Firebase password node
+const passwordRef = database.ref("messages/password");
+
+
+// =================================
+// VARIABLES
+// =================================
+
+let username = localStorage.getItem("username");
+
+
+// =================================
+// SCREEN FUNCTION
+// =================================
+
+function showScreen(screenId) {
+
+    document.querySelectorAll(".screen").forEach(screen => {
+        screen.classList.remove("active");
+    });
+
+    document.getElementById(screenId).classList.add("active");
+
+}
+
+
+// =================================
+// ENTER BUTTON
+// =================================
+
+document.getElementById("enterBtn").onclick = function() {
+    showScreen("codeScreen");
+};
+
+
+// =================================
+// FIREBASE PASSWORD CHECK
+// =================================
+
+document.getElementById("codeBtn").onclick = async function() {
+
+    const code = document.getElementById("codeInput").value.trim();
+
+    const error = document.getElementById("error");
+    const button = document.getElementById("codeBtn");
+
+    if (!code) {
+        error.innerText = "Please enter code!";
+        return;
+    }
+
+    button.disabled = true;
+    button.innerText = "Verifying...";
+
+    try {
+
+        const snapshot = await passwordRef.once("value");
+
+        const firebasePassword = snapshot.val();
+
+        if (firebasePassword === null) {
+            error.innerText = "Password not configured!";
+            return;
+        }
+
+        if (code === String(firebasePassword)) {
+
+            error.innerText = "";
+
+            if (username) {
+                openChat();
+            } else {
+                showScreen("usernameScreen");
+            }
+
+        } else {
+
+            error.innerText = "Incorrect password!";
+
+        }
+
+    } catch (error) {
+
+        console.error(error);
+
+        document.getElementById("error").innerText =
+            "Connection error. Please try again.";
+
+    } finally {
+
+        button.disabled = false;
+        button.innerText = "Continue";
+
+    }
+
+};
+
+
+// =================================
+// USERNAME SAVE
+// =================================
+
+document.getElementById("usernameBtn").onclick = function() {
+
+    const input = document.getElementById("usernameInput");
+    const name = input.value.trim();
+
+    if (name.length < 2) {
+        document.getElementById("userError").innerText =
+            "Enter at least 2 characters";
+        return;
+    }
+
+    username = name;
+
+    localStorage.setItem("username", username);
+
+    openChat();
+
+};
+
+
+// =================================
+// OPEN CHAT
+// =================================
+
+function openChat() {
+
+    showScreen("chat");
+
+    loadMessages();
+
+}
+
+
+// =================================
+// LOAD MESSAGES
+// =================================
+
+let messagesLoaded = false;
+
+function loadMessages() {
+
+    if (messagesLoaded) return;
+
+    messagesLoaded = true;
+
+    chatRef.limitToLast(100).on("child_added", function(snapshot) {
+
+        // Do not display password as a chat message
+        if (snapshot.key === "password") return;
+
+        const message = snapshot.val();
+
+        if (!message) return;
+
+        displayMessage(message);
+
+    });
+
+}
+
+
+// =================================
+// DISPLAY MESSAGE
+// =================================
+
+function displayMessage(message) {
+
+    const container = document.getElementById("messages");
+
+    const box = document.createElement("div");
+
+    const isMine = message.username === username;
+
+    box.className = "message " +
+        (isMine ? "sent" : "received");
+
+    const sender = document.createElement("div");
+    sender.className = "sender";
+    sender.textContent = isMine ? "You" : message.username;
+
+    const text = document.createElement("div");
+    text.className = "message-text";
+    text.textContent = message.text;
+
+    const time = document.createElement("div");
+    time.className = "time";
+
+    time.textContent = message.time || "";
+
+    box.appendChild(sender);
+    box.appendChild(text);
+    box.appendChild(time);
+
+    container.appendChild(box);
+
+    container.scrollTop = container.scrollHeight;
+
+}
+
+
+// =================================
+// SEND MESSAGE
+// =================================
+
+function sendMessage() {
+
+    const input = document.getElementById("messageInput");
+
+    const message = input.value.trim();
+
+    if (!message) return;
+
+    chatRef.push({
+
+        username: username,
+
+        text: message,
+
+        time: new Date().toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit"
+        }),
+
+        timestamp: firebase.database.ServerValue.TIMESTAMP
+
+    }).then(function() {
+
+        input.value = "";
+        input.focus();
+
+    }).catch(function(error) {
+
+        alert("Message failed: " + error.message);
+
+    });
+
+}
+
+
+// =================================
+// SEND EVENTS
+// =================================
+
+document.getElementById("sendBtn").onclick = sendMessage;
+
+document.getElementById("messageInput").addEventListener(
+    "keydown",
+    function(event) {
+
+        if (event.key === "Enter") {
+            sendMessage();
+        }
+
+    }
+);
+
+</script>
+
+</body>
+</html>
